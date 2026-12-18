@@ -38,7 +38,8 @@ const DEFAULTS = {
   buttonHeight: "48px",
   buttonGap: "8px",
   buttonTopGap: "8px",        // space between thumbnails and buttons
-  buttonFontSize: "1.25rem",
+  buttonFont: '"Fredoka One", "Fredoka", sans-serif',
+  buttonFontSize: "1.1rem",
   buttonBackground: "#ffffff0d",
   buttonColor: "",            // "" = use accent
   // Hover growth (Carrd "grow": 0.125s, intensity normal)
@@ -63,6 +64,15 @@ if (!document.getElementById("sc-fa")) {
   l.rel = "stylesheet";
   l.href = "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css";
   document.head.appendChild(l);
+}
+
+// Fredoka One for the buttons, added once per page (Carrd loads it for its own text, but not reliably for embeds)
+if (!document.getElementById("sc-font")) {
+  const f = document.createElement("link");
+  f.id = "sc-font";
+  f.rel = "stylesheet";
+  f.href = "https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap";
+  document.head.appendChild(f);
 }
 
 window.SCCarousel = function (cfg) {
@@ -104,7 +114,7 @@ ${q} .track{position:relative;display:none;height:6px;margin-top:6px;background:
 ${q} .knob{position:absolute;left:0;top:0;height:100%;width:30px;background:${S.accent};border-radius:3px;cursor:grab;touch-action:none}
 ${q} .knob:active{cursor:grabbing}
 ${q} .actions{display:${S.buttons === "none" ? "none" : "grid"};grid-auto-flow:column;grid-auto-columns:1fr;gap:${S.buttonGap};margin-top:${S.buttonTopGap}}
-${q} .dl{display:flex;align-items:center;justify-content:center;min-width:0;height:${S.buttonHeight};padding:0 12px;border-radius:3px;background:${S.buttonBackground};color:${S.buttonColor || S.accent};font:inherit;font-size:${S.buttonFontSize};font-weight:700;line-height:1;text-decoration:none;text-align:center;cursor:pointer}
+${q} .dl{display:flex;align-items:center;justify-content:center;min-width:0;height:${S.buttonHeight};padding:0 12px;border-radius:3px;background:${S.buttonBackground};color:${S.buttonColor || S.accent};font-family:${S.buttonFont};font-size:${S.buttonFontSize};font-weight:400;line-height:1;white-space:nowrap;overflow:hidden;text-decoration:none;text-align:center;cursor:pointer}
 ${q} .dl span{display:inline-block;transition:transform ${S.hoverDuration} ${S.hoverEasing}}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){${q} .dl:hover span{transform:scale(${S.hoverGrow ? S.hoverScale : 1})}}
 /* "fill" layout: only when every thumbnail fits ("hug" and "hugLeft" are handled in JS) */
