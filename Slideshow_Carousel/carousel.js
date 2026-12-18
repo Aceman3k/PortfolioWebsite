@@ -39,7 +39,10 @@ const DEFAULTS = {
   buttonGap: "8px",
   buttonTopGap: "8px",        // space between thumbnails and buttons
   buttonFont: '"Fredoka One", "Fredoka", sans-serif',
-  buttonFontSize: "1.1rem",
+  buttonFontScale: 0,         // text size as % of the button's width; 0 = auto (6 for two buttons, 3 for one)
+  buttonFontMin: "10px",      // text never gets smaller than this
+  buttonFontMax: "16px",      // ...or bigger than this
+  buttonFontSize: ".75rem",   // fallback for very old browsers
   buttonBackground: "#ffffff0d",
   buttonColor: "",            // "" = use accent
   // Hover growth (Carrd "grow": 0.125s, intensity normal)
@@ -82,6 +85,7 @@ if (!root) { console.warn("SCCarousel: no element with id", S.target); return; }
 
 const q = "#" + CSS.escape(S.target);
 root.classList.add("l-" + S.fewSlidesLayout);
+const fontScale = S.buttonFontScale || (S.buttons === "single" ? 3 : 6);
 const thumbPx = parseFloat(S.thumbWidth) || 120;
 root.style.setProperty("--th", (thumbPx * 9 / 16) + "px");
 
@@ -114,8 +118,8 @@ ${q} .track{position:relative;display:none;height:6px;margin-top:6px;background:
 ${q} .knob{position:absolute;left:0;top:0;height:100%;width:30px;background:${S.accent};border-radius:3px;cursor:grab;touch-action:none}
 ${q} .knob:active{cursor:grabbing}
 ${q} .actions{display:${S.buttons === "none" ? "none" : "grid"};grid-auto-flow:column;grid-auto-columns:1fr;gap:${S.buttonGap};margin-top:${S.buttonTopGap}}
-${q} .dl{display:flex;align-items:center;justify-content:center;min-width:0;height:${S.buttonHeight};padding:0 12px;border-radius:3px;background:${S.buttonBackground};color:${S.buttonColor || S.accent};font-family:${S.buttonFont};font-size:${S.buttonFontSize};font-weight:400;line-height:1;white-space:nowrap;overflow:hidden;text-decoration:none;text-align:center;cursor:pointer}
-${q} .dl span{display:inline-block;transition:transform ${S.hoverDuration} ${S.hoverEasing}}
+${q} .dl{display:flex;align-items:center;justify-content:center;min-width:0;height:${S.buttonHeight};padding:0 12px;border-radius:3px;background:${S.buttonBackground};color:${S.buttonColor || S.accent};font-family:${S.buttonFont};font-weight:400;container-type:inline-size;line-height:1;white-space:nowrap;overflow:hidden;text-decoration:none;text-align:center;cursor:pointer}
+${q} .dl span{display:inline-block;font-size:${S.buttonFontSize};font-size:clamp(${S.buttonFontMin},${fontScale}cqw,${S.buttonFontMax});transition:transform ${S.hoverDuration} ${S.hoverEasing}}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){${q} .dl:hover span{transform:scale(${S.hoverGrow ? S.hoverScale : 1})}}
 /* "fill" layout: only when every thumbnail fits ("hug" and "hugLeft" are handled in JS) */
 ${q}.fit.l-fill .thumb{flex:1 1 0;min-width:0;aspect-ratio:auto;height:var(--th)}
