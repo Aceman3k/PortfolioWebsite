@@ -24,6 +24,29 @@ const DEFAULTS = {
   accent: "#b4b9fc",
   text: "#ffffff",
 
+  // Buttons inside the carousel, below the thumbnails
+  // "steamEpic" = two buttons side by side (default)
+  // "single"    = one big button
+  // "none"      = no buttons
+  buttons: "steamEpic",
+  steamUrl: "",
+  steamText: "Download on Steam",
+  epicUrl: "",
+  epicText: "Download on Epic",
+  downloadUrl: "",
+  downloadText: "Download",
+  buttonHeight: "48px",
+  buttonGap: "8px",
+  buttonTopGap: "8px",        // space between thumbnails and buttons
+  buttonFontSize: "1.25rem",
+  buttonBackground: "#ffffff0d",
+  buttonColor: "",            // "" = use accent
+  // Hover growth (Carrd "grow": 0.125s, intensity normal)
+  hoverGrow: true,
+  hoverDuration: "0.125s",
+  hoverScale: 1.05,
+  hoverEasing: "ease",
+
   // Fade in when the carousel scrolls into view (matches Carrd's "fade up")
   fadeIn: true,
   fadeDuration: "1s",        // how long the fade takes
@@ -80,6 +103,10 @@ ${q} .progress{position:absolute;left:0;bottom:0;height:4px;width:0;background:$
 ${q} .track{position:relative;display:none;height:6px;margin-top:6px;background:#0004;border-radius:3px;cursor:pointer}
 ${q} .knob{position:absolute;left:0;top:0;height:100%;width:30px;background:${S.accent};border-radius:3px;cursor:grab;touch-action:none}
 ${q} .knob:active{cursor:grabbing}
+${q} .actions{display:${S.buttons === "none" ? "none" : "grid"};grid-auto-flow:column;grid-auto-columns:1fr;gap:${S.buttonGap};margin-top:${S.buttonTopGap}}
+${q} .dl{display:flex;align-items:center;justify-content:center;min-width:0;height:${S.buttonHeight};padding:0 12px;border-radius:3px;background:${S.buttonBackground};color:${S.buttonColor || S.accent};font:inherit;font-size:${S.buttonFontSize};font-weight:700;line-height:1;text-decoration:none;text-align:center;cursor:pointer}
+${q} .dl span{display:inline-block;transition:transform ${S.hoverDuration} ${S.hoverEasing}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){${q} .dl:hover span{transform:scale(${S.hoverGrow ? S.hoverScale : 1})}}
 /* "fill" layout: only when every thumbnail fits ("hug" and "hugLeft" are handled in JS) */
 ${q}.fit.l-fill .thumb{flex:1 1 0;min-width:0;aspect-ratio:auto;height:var(--th)}
 `;
@@ -104,7 +131,8 @@ root.innerHTML = `
 <div class="strip"></div>
 <button type="button" class="arrow" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
 </div>
-<div class="track"><div class="knob"></div></div>`;
+<div class="track"><div class="knob"></div></div>
+<div class="actions"></div>`;
 
 const view = root.querySelector(".view");
 const bar = root.querySelector(".bar");
@@ -114,6 +142,27 @@ const knob = root.querySelector(".knob");
 const [prev, next] = root.querySelectorAll(".arrow");
 
 if (slides.length === 1) bar.style.display = "none";
+
+// Download buttons
+const actions = root.querySelector(".actions");
+const defs = S.buttons === "steamEpic"
+  ? [[S.steamUrl, S.steamText], [S.epicUrl, S.epicText]]
+  : S.buttons === "single"
+    ? [[S.downloadUrl, S.downloadText]]
+    : [];
+defs.forEach(([url, label]) => {
+  if (!url) return;
+  const a = document.createElement("a");
+  a.className = "dl";
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  const t = document.createElement("span");
+  t.textContent = label;
+  a.appendChild(t);
+  actions.appendChild(a);
+});
+if (!actions.children.length) actions.style.display = "none";
 
 let current = -1, elapsed = 0, hovering = false;
 let player = null, videoPlaying = false;
