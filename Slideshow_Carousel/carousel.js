@@ -1,5 +1,5 @@
 /* Slide carousel, shared file. Usage: SCCarousel({ target: "carousel-1", slides: [...], ...settings })
-   Blueprint / CAD theme: grid background, outlined frame with selection handles,
+   Blueprint / CAD theme: outlined frame with selection handles,
    hatched blueprint buttons (same as the hero "My Work" / "Contact Me" buttons). */
 (() => {
 if (window.SCCarousel) return; // already loaded on this page
@@ -22,16 +22,9 @@ const DEFAULTS = {
   imageFit: "contain",
   thumbWidth: "120px",
   backdropPadding: "14px",
-  background: "#1C2252",
+  background: "#1C2252",      // solid color behind the carousel; "transparent" lets the page's grid show through
   accent: "#dbe4ff",          // outline, active thumbnail, progress bar, button outline
   text: "#ffffff",
-
-  // Blueprint grid (same numbers as the hero box)
-  gridRgb: "140, 175, 255",
-  gridMajorAlpha: 0.18,
-  gridMinorAlpha: 0.08,
-  gridMajorSize: "120px",
-  gridMinorSize: "24px",
 
   // Buttons inside the carousel, below the thumbnails
   // "steamEpic" = two buttons side by side (default)
@@ -90,18 +83,13 @@ root.style.setProperty("--th", (thumbPx * 9 / 16) + "px");
 
 const ARROW_W = 34;   // arrow button width in px
 const BAR_GAP = 8;    // gap between arrows and thumbnails in px
-const g = S.gridRgb;
 
 // hatch lines (same SVG as the hero buttons)
 const HATCH = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M-4 4L4 -4M0 16L16 0M12 20L20 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E")`;
 
 const css = document.createElement("style");
 css.textContent = `
-${q}{width:100%;max-width:${S.maxWidth};margin:0 auto;padding:${S.backdropPadding};box-sizing:border-box;border-radius:3px;
-background-color:${S.background};
-background-image:linear-gradient(rgba(${g},${S.gridMajorAlpha}) 1px,transparent 1px),linear-gradient(90deg,rgba(${g},${S.gridMajorAlpha}) 1px,transparent 1px),linear-gradient(rgba(${g},${S.gridMinorAlpha}) 1px,transparent 1px),linear-gradient(90deg,rgba(${g},${S.gridMinorAlpha}) 1px,transparent 1px);
-background-size:${S.gridMajorSize} ${S.gridMajorSize},${S.gridMajorSize} ${S.gridMajorSize},${S.gridMinorSize} ${S.gridMinorSize},${S.gridMinorSize} ${S.gridMinorSize};
-background-position:-1px -1px,-1px -1px,-1px -1px,-1px -1px}
+${q}{width:100%;max-width:${S.maxWidth};margin:0 auto;padding:${S.backdropPadding};box-sizing:border-box;border-radius:3px;background:${S.background}}
 ${q}.sc-fade{opacity:0;transform:translateY(${S.fadeRise});transition:opacity ${S.fadeDuration} ${S.fadeEasing} ${S.fadeDelay},transform ${S.fadeDuration} ${S.fadeEasing} ${S.fadeDelay}}
 ${q}.sc-fade.sc-in{opacity:1;transform:none}
 ${q} *{box-sizing:border-box;margin:0;padding:0}
@@ -127,7 +115,7 @@ ${q} .thumb.on::after{content:"";position:absolute;inset:0;border:2px solid ${S.
 ${q} .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 ${q} .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:18px;color:#fff;text-shadow:0 0 6px #000}
 ${q} .progress{position:absolute;left:0;bottom:0;height:4px;width:0;background:${S.accent};z-index:2}
-${q} .track{position:relative;display:none;height:6px;margin-top:10px;background:rgba(${g},.15);cursor:pointer}
+${q} .track{position:relative;display:none;height:6px;margin-top:10px;background:rgba(140,175,255,.15);cursor:pointer}
 ${q} .knob{position:absolute;left:0;top:0;height:100%;width:30px;background:${S.accent};cursor:grab;touch-action:none}
 ${q} .knob:active{cursor:grabbing}
 ${q} .actions{display:${S.buttons === "none" ? "none" : "grid"};grid-auto-flow:column;grid-auto-columns:1fr;gap:${S.buttonGap};margin-top:${S.buttonTopGap}}
@@ -140,18 +128,26 @@ ${q} .dl,${q} .arrow{
 --sc-tile:16px;--sc-hs:.5em;--sc-inset:0em;
 position:relative;display:block;font-size:${S.buttonEm};color:#fff;text-decoration:none;cursor:pointer;
 -webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+/* corner triangle snapped to whole pixels, so its edge never lands between pixels */
+@supports (width:round(1em,1px)){
+${q} .dl{--sc-cut:round(.9em,1px)}
+}
 ${q} .dl{min-width:0;height:${S.buttonHeight};font-family:${S.buttonFont};font-weight:700;line-height:1;letter-spacing:-.02em;white-space:nowrap;-webkit-font-smoothing:antialiased}
-${q} .arrow{flex:0 0 ${ARROW_W}px;font-size:12px;--sc-cut:.8em}
+/* arrows: plain square corner (no fold) */
+${q} .arrow{flex:0 0 ${ARROW_W}px;font-size:12px;--sc-cut:0px}
 ${q} .arrow i{font-size:1.2em;position:relative}
 
 ${q} .sc-face{position:absolute;inset:0;display:block;background:var(--sc-line);box-shadow:var(--sc-sd) var(--sc-sd) 0 var(--sc-shadow);transition:box-shadow .15s ease}
-${q} .sc-face::after{content:"";position:absolute;top:0;right:0;width:var(--sc-cut);height:var(--sc-cut);z-index:2;pointer-events:none;background:linear-gradient(to bottom left,var(--sc-corner) 50%,transparent 50%)}
+${q} .sc-face::after{content:"";position:absolute;top:0;right:0;width:var(--sc-cut);height:var(--sc-cut);z-index:2;pointer-events:none;background:var(--sc-corner);clip-path:polygon(0 0,100% 0,100% 100%)}
 ${q} .sc-fill{position:absolute;inset:var(--sc-b);display:flex;align-items:center;justify-content:center;padding:0 .6em;overflow:hidden;isolation:isolate;container-type:inline-size;background:linear-gradient(180deg,var(--sc-top),var(--sc-bottom))}
 ${q} .arrow .sc-fill{padding:0}
 ${q} .sc-fill::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-color:var(--sc-hatch);
+/* hatch is cut back from the corner's diagonal edge, so the moving lines never run under it */
+clip-path:polygon(0 0,calc(100% + 2 * var(--sc-b) - var(--sc-cut) - 2px) 0,100% calc(var(--sc-cut) - 2 * var(--sc-b) + 2px),100% 100%,0 100%);
 -webkit-mask-image:${HATCH};mask-image:${HATCH};
 -webkit-mask-size:var(--sc-tile) var(--sc-tile);mask-size:var(--sc-tile) var(--sc-tile);
 animation:sc-drift 1.6s linear infinite paused}
+${q} .arrow .sc-fill::before{clip-path:none}
 @keyframes sc-drift{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:var(--sc-tile) 0;mask-position:var(--sc-tile) 0}}
 ${q} .sc-label{position:relative;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25;
 font-size:${S.buttonFontSize};font-size:clamp(${S.buttonFontMin},${fontScale}cqw,${S.buttonFontMax})}
@@ -172,7 +168,7 @@ ${q} .arrow:active .sc-fill::before,${q} .arrow:focus-visible .sc-fill::before{a
 ${q} .dl:active .sc-h,${q} .dl:focus-visible .sc-h{transform:scale(1);opacity:1}
 ${q} .dl:focus-visible,${q} .arrow:focus-visible{outline:none}
 @media (hover:hover){
-${q} .dl:hover .sc-face,${q} .arrow:hover .sc-face{--sc-top:${S.buttonHoverTop};--sc-bottom:${S.buttonHoverBottom};--sc-line:#fff;--sc-hatch:rgba(255,255,255,.32)}
+${q} .dl:hover .sc-face,${q} .arrow:hover .sc-face{--sc-top:${S.buttonHoverTop};--sc-bottom:${S.buttonHoverBottom};--sc-line:#fff;--sc-corner:#fff;--sc-hatch:rgba(255,255,255,.32)}
 ${q} .dl:hover .sc-fill::before,${q} .arrow:hover .sc-fill::before{animation-play-state:running}
 ${q} .dl:hover .sc-h{transform:scale(1);opacity:1}
 }
