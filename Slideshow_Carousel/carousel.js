@@ -1,4 +1,6 @@
-/* Slide carousel, shared file. Usage: SCCarousel({ target: "carousel-1", slides: [...], ...settings }) */
+/* Slide carousel, shared file. Usage: SCCarousel({ target: "carousel-1", slides: [...], ...settings })
+   Blueprint / CAD theme: grid background, outlined frame with selection handles,
+   hatched blueprint buttons (same as the hero "My Work" / "Contact Me" buttons). */
 (() => {
 if (window.SCCarousel) return; // already loaded on this page
 
@@ -20,9 +22,16 @@ const DEFAULTS = {
   imageFit: "contain",
   thumbWidth: "120px",
   backdropPadding: "14px",
-  background: "#27284D",
-  accent: "#b4b9fc",
+  background: "#1C2252",
+  accent: "#dbe4ff",          // outline, active thumbnail, progress bar, button outline
   text: "#ffffff",
+
+  // Blueprint grid (same numbers as the hero box)
+  gridRgb: "140, 175, 255",
+  gridMajorAlpha: 0.18,
+  gridMinorAlpha: 0.08,
+  gridMajorSize: "120px",
+  gridMinorSize: "24px",
 
   // Buttons inside the carousel, below the thumbnails
   // "steamEpic" = two buttons side by side (default)
@@ -36,20 +45,19 @@ const DEFAULTS = {
   downloadUrl: "",
   downloadText: "Download",
   buttonHeight: "48px",
-  buttonGap: "8px",
-  buttonTopGap: "8px",        // space between thumbnails and buttons
-  buttonFont: '"Fredoka One", "Fredoka", sans-serif',
+  buttonGap: "14px",
+  buttonTopGap: "14px",       // space between thumbnails and buttons
+  buttonEm: "16px",           // sets the size of the shadow, corner triangle and handles (they scale with this)
+  buttonFont: '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif',
   buttonFontScale: 0,         // text size as % of the button's width; 0 = auto (6 for two buttons, 3 for one)
   buttonFontMin: "10px",      // text never gets smaller than this
   buttonFontMax: "16px",      // ...or bigger than this
   buttonFontSize: ".75rem",   // fallback for very old browsers
-  buttonBackground: "#ffffff0d",
-  buttonColor: "",            // "" = use accent
-  // Hover growth (Carrd "grow": 0.125s, intensity normal)
-  hoverGrow: true,
-  hoverDuration: "0.125s",
-  hoverScale: 1.05,
-  hoverEasing: "ease",
+  buttonTop: "#3a4dbb",       // gradient top
+  buttonBottom: "#222c78",    // gradient bottom
+  buttonHoverTop: "#4a5fd0",
+  buttonHoverBottom: "#2b3a9e",
+  buttonShadow: "rgba(6, 9, 35, 0.55)",
 
   // Fade in when the carousel scrolls into view (matches Carrd's "fade up")
   fadeIn: true,
@@ -69,15 +77,6 @@ if (!document.getElementById("sc-fa")) {
   document.head.appendChild(l);
 }
 
-// Fredoka One for the buttons, added once per page (Carrd loads it for its own text, but not reliably for embeds)
-if (!document.getElementById("sc-font")) {
-  const f = document.createElement("link");
-  f.id = "sc-font";
-  f.rel = "stylesheet";
-  f.href = "https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap";
-  document.head.appendChild(f);
-}
-
 window.SCCarousel = function (cfg) {
 const S = Object.assign({}, DEFAULTS, cfg);
 const root = document.getElementById(S.target);
@@ -89,38 +88,98 @@ const fontScale = S.buttonFontScale || (S.buttons === "single" ? 3 : 6);
 const thumbPx = parseFloat(S.thumbWidth) || 120;
 root.style.setProperty("--th", (thumbPx * 9 / 16) + "px");
 
+const ARROW_W = 34;   // arrow button width in px
+const BAR_GAP = 8;    // gap between arrows and thumbnails in px
+const g = S.gridRgb;
+
+// hatch lines (same SVG as the hero buttons)
+const HATCH = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M-4 4L4 -4M0 16L16 0M12 20L20 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E")`;
+
 const css = document.createElement("style");
 css.textContent = `
-${q}{width:100%;max-width:${S.maxWidth};margin:0 auto;padding:${S.backdropPadding};box-sizing:border-box;background:${S.background};border-radius:3px}
+${q}{width:100%;max-width:${S.maxWidth};margin:0 auto;padding:${S.backdropPadding};box-sizing:border-box;border-radius:3px;
+background-color:${S.background};
+background-image:linear-gradient(rgba(${g},${S.gridMajorAlpha}) 1px,transparent 1px),linear-gradient(90deg,rgba(${g},${S.gridMajorAlpha}) 1px,transparent 1px),linear-gradient(rgba(${g},${S.gridMinorAlpha}) 1px,transparent 1px),linear-gradient(90deg,rgba(${g},${S.gridMinorAlpha}) 1px,transparent 1px);
+background-size:${S.gridMajorSize} ${S.gridMajorSize},${S.gridMajorSize} ${S.gridMajorSize},${S.gridMinorSize} ${S.gridMinorSize},${S.gridMinorSize} ${S.gridMinorSize};
+background-position:-1px -1px,-1px -1px,-1px -1px,-1px -1px}
 ${q}.sc-fade{opacity:0;transform:translateY(${S.fadeRise});transition:opacity ${S.fadeDuration} ${S.fadeEasing} ${S.fadeDelay},transform ${S.fadeDuration} ${S.fadeEasing} ${S.fadeDelay}}
 ${q}.sc-fade.sc-in{opacity:1;transform:none}
 ${q} *{box-sizing:border-box;margin:0;padding:0}
-${q} .view{position:relative;width:100%;aspect-ratio:${S.aspectRatio};background:#000;border-radius:3px;overflow:hidden}
-${q} .view img,${q} .view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:3px}
+
+/* viewer: outlined frame with CAD selection handles */
+${q} .frame{position:relative;width:100%;box-shadow:0 0 0 2px ${S.accent};--sc-hs:8px;--sc-inset:-2px}
+${q} .view{position:relative;width:100%;aspect-ratio:${S.aspectRatio};background:#0b0f2e;overflow:hidden}
+${q} .view img,${q} .view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 ${q} .view img{object-fit:${S.imageFit};animation:scfade .35s}
 @keyframes scfade{from{opacity:0}}
-${q} .bar{display:flex;gap:4px;margin-top:4px}
-${q} button{border:0;border-radius:3px;cursor:pointer;color:${S.text};background:#0006}
-${q} .arrow{flex:0 0 28px;font-size:14px}
-${q} .arrow:hover{background:${S.accent};color:${S.background}}
+
+/* thumbnail row */
+${q} .bar{display:flex;gap:${BAR_GAP}px;margin-top:12px}
+${q} button{border:0;border-radius:0;cursor:pointer;color:${S.text};background:transparent}
 ${q} .strip{position:relative;flex:1;min-width:0;display:flex;align-items:flex-start;gap:4px;overflow-x:auto;scrollbar-width:none}
 ${q} .strip::-webkit-scrollbar{display:none}
-${q} .thumb{position:relative;flex:0 0 ${S.thumbWidth};aspect-ratio:16/9;overflow:hidden;opacity:.55}
+${q} .thumb{position:relative;flex:0 0 ${S.thumbWidth};aspect-ratio:16/9;overflow:hidden;opacity:.55;background:#0b0f2e;transition:opacity .15s ease}
 ${q} .thumb:first-child{margin-left:auto}
 ${q} .thumb:last-child{margin-right:auto}
 ${q} .thumb:hover{opacity:.85}
 ${q} .thumb.on{opacity:1}
-${q} .thumb.on::after{content:"";position:absolute;inset:0;border:2px solid ${S.accent};border-radius:3px;pointer-events:none;z-index:1}
-${q} .thumb img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
+${q} .thumb.on::after{content:"";position:absolute;inset:0;border:2px solid ${S.accent};pointer-events:none;z-index:1}
+${q} .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 ${q} .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:18px;color:#fff;text-shadow:0 0 6px #000}
 ${q} .progress{position:absolute;left:0;bottom:0;height:4px;width:0;background:${S.accent};z-index:2}
-${q} .track{position:relative;display:none;height:6px;margin-top:6px;background:#0004;border-radius:3px;cursor:pointer}
-${q} .knob{position:absolute;left:0;top:0;height:100%;width:30px;background:${S.accent};border-radius:3px;cursor:grab;touch-action:none}
+${q} .track{position:relative;display:none;height:6px;margin-top:10px;background:rgba(${g},.15);cursor:pointer}
+${q} .knob{position:absolute;left:0;top:0;height:100%;width:30px;background:${S.accent};cursor:grab;touch-action:none}
 ${q} .knob:active{cursor:grabbing}
 ${q} .actions{display:${S.buttons === "none" ? "none" : "grid"};grid-auto-flow:column;grid-auto-columns:1fr;gap:${S.buttonGap};margin-top:${S.buttonTopGap}}
-${q} .dl{display:flex;align-items:center;justify-content:center;min-width:0;height:${S.buttonHeight};padding:0 12px;border-radius:3px;background:${S.buttonBackground};color:${S.buttonColor || S.accent};font-family:${S.buttonFont};font-weight:400;container-type:inline-size;line-height:1;white-space:nowrap;overflow:hidden;text-decoration:none;text-align:center;cursor:pointer}
-${q} .dl span{display:inline-block;font-size:${S.buttonFontSize};font-size:clamp(${S.buttonFontMin},${fontScale}cqw,${S.buttonFontMax});transition:transform ${S.hoverDuration} ${S.hoverEasing}}
-@media (hover:hover) and (prefers-reduced-motion:no-preference){${q} .dl:hover span{transform:scale(${S.hoverGrow ? S.hoverScale : 1})}}
+
+/* ---------- blueprint buttons (arrows + download buttons) ---------- */
+${q} .dl,${q} .arrow{
+--sc-line:${S.accent};--sc-corner:var(--sc-line);--sc-hatch:rgba(219,228,255,.22);
+--sc-top:${S.buttonTop};--sc-bottom:${S.buttonBottom};
+--sc-cut:.9em;--sc-b:2px;--sc-sd:.35em;--sc-shadow:${S.buttonShadow};
+--sc-tile:16px;--sc-hs:.5em;--sc-inset:0em;
+position:relative;display:block;font-size:${S.buttonEm};color:#fff;text-decoration:none;cursor:pointer;
+-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+${q} .dl{min-width:0;height:${S.buttonHeight};font-family:${S.buttonFont};font-weight:700;line-height:1;letter-spacing:-.02em;white-space:nowrap;-webkit-font-smoothing:antialiased}
+${q} .arrow{flex:0 0 ${ARROW_W}px;font-size:12px;--sc-cut:.8em}
+${q} .arrow i{font-size:1.2em;position:relative}
+
+${q} .sc-face{position:absolute;inset:0;display:block;background:var(--sc-line);box-shadow:var(--sc-sd) var(--sc-sd) 0 var(--sc-shadow);transition:box-shadow .15s ease}
+${q} .sc-face::after{content:"";position:absolute;top:0;right:0;width:var(--sc-cut);height:var(--sc-cut);z-index:2;pointer-events:none;background:linear-gradient(to bottom left,var(--sc-corner) 50%,transparent 50%)}
+${q} .sc-fill{position:absolute;inset:var(--sc-b);display:flex;align-items:center;justify-content:center;padding:0 .6em;overflow:hidden;isolation:isolate;container-type:inline-size;background:linear-gradient(180deg,var(--sc-top),var(--sc-bottom))}
+${q} .arrow .sc-fill{padding:0}
+${q} .sc-fill::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-color:var(--sc-hatch);
+-webkit-mask-image:${HATCH};mask-image:${HATCH};
+-webkit-mask-size:var(--sc-tile) var(--sc-tile);mask-size:var(--sc-tile) var(--sc-tile);
+animation:sc-drift 1.6s linear infinite paused}
+@keyframes sc-drift{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:var(--sc-tile) 0;mask-position:var(--sc-tile) 0}}
+${q} .sc-label{position:relative;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25;
+font-size:${S.buttonFontSize};font-size:clamp(${S.buttonFontMin},${fontScale}cqw,${S.buttonFontMax})}
+
+/* CAD selection handles */
+${q} .sc-h{position:absolute;width:var(--sc-hs);height:var(--sc-hs);background:#fff;border:2px solid #4a5fd0;pointer-events:none;z-index:3;transform:scale(0);opacity:0;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .12s ease}
+${q} .sc-h.tl{top:calc(var(--sc-hs) / -2 + var(--sc-inset));left:calc(var(--sc-hs) / -2 + var(--sc-inset))}
+${q} .sc-h.tr{top:calc(var(--sc-hs) / -2 + var(--sc-inset));right:calc(var(--sc-hs) / -2 + var(--sc-inset));transition-delay:.03s}
+${q} .sc-h.bl{bottom:calc(var(--sc-hs) / -2 + var(--sc-inset));left:calc(var(--sc-hs) / -2 + var(--sc-inset));transition-delay:.09s}
+${q} .sc-h.br{bottom:calc(var(--sc-hs) / -2 + var(--sc-inset));right:calc(var(--sc-hs) / -2 + var(--sc-inset));transition-delay:.06s}
+${q} .frame .sc-h{transform:none;opacity:1}
+
+/* pressing: the button moves toward the shadow, and the shadow shrinks */
+${q} .dl:active,${q} .arrow:active{transform:translate(.15em,.15em)}
+${q} .dl:active .sc-face,${q} .arrow:active .sc-face{box-shadow:calc(var(--sc-sd) - .15em) calc(var(--sc-sd) - .15em) 0 var(--sc-shadow)}
+${q} .dl:active .sc-fill::before,${q} .dl:focus-visible .sc-fill::before,
+${q} .arrow:active .sc-fill::before,${q} .arrow:focus-visible .sc-fill::before{animation-play-state:running}
+${q} .dl:active .sc-h,${q} .dl:focus-visible .sc-h{transform:scale(1);opacity:1}
+${q} .dl:focus-visible,${q} .arrow:focus-visible{outline:none}
+@media (hover:hover){
+${q} .dl:hover .sc-face,${q} .arrow:hover .sc-face{--sc-top:${S.buttonHoverTop};--sc-bottom:${S.buttonHoverBottom};--sc-line:#fff;--sc-hatch:rgba(255,255,255,.32)}
+${q} .dl:hover .sc-fill::before,${q} .arrow:hover .sc-fill::before{animation-play-state:running}
+${q} .dl:hover .sc-h{transform:scale(1);opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+${q} .dl,${q} .arrow,${q} .sc-face,${q} .sc-h,${q} .sc-fill::before{transition:none;animation:none}
+}
+
 /* "fill" layout: only when every thumbnail fits ("hug" and "hugLeft" are handled in JS) */
 ${q}.fit.l-fill .thumb{flex:1 1 0;min-width:0;aspect-ratio:auto;height:var(--th)}
 `;
@@ -138,12 +197,18 @@ const ytId = v => (v.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11}
 const slides = [...S.slides.filter(s => s.youtube), ...S.slides.filter(s => s.image)];
 if (!slides.length) return;
 
+const arrowFace = dir =>
+  `<span class="sc-face"><span class="sc-fill"><i class="fa-solid fa-chevron-${dir}"></i></span></span>`;
+
 root.innerHTML = `
+<div class="frame">
 <div class="view"></div>
+<i class="sc-h tl"></i><i class="sc-h tr"></i><i class="sc-h bl"></i><i class="sc-h br"></i>
+</div>
 <div class="bar">
-<button type="button" class="arrow" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+<button type="button" class="arrow" aria-label="Previous">${arrowFace("left")}</button>
 <div class="strip"></div>
-<button type="button" class="arrow" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+<button type="button" class="arrow" aria-label="Next">${arrowFace("right")}</button>
 </div>
 <div class="track"><div class="knob"></div></div>
 <div class="actions"></div>`;
@@ -171,9 +236,10 @@ defs.forEach(([url, label]) => {
   a.href = url;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  const t = document.createElement("span");
-  t.textContent = label;
-  a.appendChild(t);
+  a.innerHTML =
+    '<span class="sc-face"><span class="sc-fill"><span class="sc-label"></span></span></span>' +
+    '<i class="sc-h tl"></i><i class="sc-h tr"></i><i class="sc-h bl"></i><i class="sc-h br"></i>';
+  a.querySelector(".sc-label").textContent = label;
   actions.appendChild(a);
 });
 if (!actions.children.length) actions.style.display = "none";
@@ -200,7 +266,7 @@ const thumbs = slides.map((s, i) => {
 // Do all thumbnails fit without scrolling? Decides the few-slides layout.
 function layout() {
   const need = slides.length * thumbPx + (slides.length - 1) * 4;
-  const avail = bar.clientWidth - 28 * 2 - 8;
+  const avail = bar.clientWidth - ARROW_W * 2 - BAR_GAP * 2;
   const fit = need <= avail;
   root.classList.toggle("fit", fit);
   const hug = S.fewSlidesLayout === "hug";
