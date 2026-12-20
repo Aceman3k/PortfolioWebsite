@@ -39,7 +39,8 @@ const DEFAULTS = {
   downloadText: "Download",
   buttonHeight: "48px",
   buttonGap: "14px",
-  buttonTopGap: "14px",       // space between thumbnails and buttons
+  buttonTopGap: "14px",       // space between thumbnails and buttons (when there is no scroll bar)
+  scrollbarGap: "10px",       // space above AND below the scroll bar (thumbnails to scroll bar, scroll bar to buttons)
   buttonEm: "16px",           // sets the size of the shadow, corner triangle and handles (they scale with this)
   buttonFont: '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif',
   buttonFontScale: 0,         // text size as % of the button's width; 0 = auto (6 for two buttons, 3 for one)
@@ -70,6 +71,22 @@ if (!document.getElementById("sc-fa")) {
   document.head.appendChild(l);
 }
 
+// Mouse vs touch: the class "bp-touch" on <html> turns hover effects off while someone is using touch.
+// A real mouse moving or clicking turns them back on. Added once per page.
+if (!window.__bpTouchWatch) {
+  window.__bpTouchWatch = true;
+  const rootEl = document.documentElement;
+  window.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch") rootEl.classList.add("bp-touch");
+    else if (e.pointerType === "mouse") rootEl.classList.remove("bp-touch");
+  }, true);
+  window.addEventListener("pointermove", e => {
+    if (e.pointerType === "mouse") rootEl.classList.remove("bp-touch");
+  }, true);
+  // older browsers without pointer events
+  window.addEventListener("touchstart", () => rootEl.classList.add("bp-touch"), { passive: true, capture: true });
+}
+
 window.SCCarousel = function (cfg) {
 const S = Object.assign({}, DEFAULTS, cfg);
 const root = document.getElementById(S.target);
@@ -86,6 +103,9 @@ const BAR_GAP = 8;    // gap between arrows and thumbnails in px
 
 // hatch lines (same SVG as the hero buttons)
 const HATCH = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M-4 4L4 -4M0 16L16 0M12 20L20 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E")`;
+
+// prefix for hover rules: they only apply while a mouse is in use (see "bp-touch" above)
+const mh = "html:not(.bp-touch) " + q;
 
 const css = document.createElement("style");
 css.textContent = `
@@ -109,16 +129,17 @@ ${q} .strip::-webkit-scrollbar{display:none}
 ${q} .thumb{position:relative;flex:0 0 ${S.thumbWidth};aspect-ratio:16/9;overflow:hidden;opacity:.55;background:#0b0f2e;transition:opacity .15s ease}
 ${q} .thumb:first-child{margin-left:auto}
 ${q} .thumb:last-child{margin-right:auto}
-${q} .thumb:hover{opacity:.85}
 ${q} .thumb.on{opacity:1}
 ${q} .thumb.on::after{content:"";position:absolute;inset:0;border:2px solid ${S.accent};pointer-events:none;z-index:1}
 ${q} .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 ${q} .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:18px;color:#fff;text-shadow:0 0 6px #000}
 ${q} .progress{position:absolute;left:0;bottom:0;height:4px;width:0;background:${S.accent};z-index:2}
-${q} .track{position:relative;display:none;height:6px;margin-top:10px;background:rgba(140,175,255,.15);cursor:pointer}
+${q} .track{position:relative;display:none;height:6px;margin-top:${S.scrollbarGap};background:rgba(140,175,255,.15);cursor:pointer}
 ${q} .knob{position:absolute;left:0;top:0;height:100%;width:30px;background:${S.accent};cursor:grab;touch-action:none}
 ${q} .knob:active{cursor:grabbing}
 ${q} .actions{display:${S.buttons === "none" ? "none" : "grid"};grid-auto-flow:column;grid-auto-columns:1fr;gap:${S.buttonGap};margin-top:${S.buttonTopGap}}
+/* when the scroll bar is showing, the space below it matches the space above it */
+${q}.has-track .actions{margin-top:${S.scrollbarGap}}
 
 /* ---------- blueprint buttons (arrows + download buttons) ---------- */
 ${q} .dl,${q} .arrow{
@@ -163,14 +184,17 @@ ${q} .frame .sc-h{transform:none;opacity:1}
 /* pressing: the button moves toward the shadow, and the shadow shrinks */
 ${q} .dl:active,${q} .arrow:active{transform:translate(.15em,.15em)}
 ${q} .dl:active .sc-face,${q} .arrow:active .sc-face{box-shadow:calc(var(--sc-sd) - .15em) calc(var(--sc-sd) - .15em) 0 var(--sc-shadow)}
-${q} .dl:active .sc-fill::before,${q} .dl:focus-visible .sc-fill::before,
-${q} .arrow:active .sc-fill::before,${q} .arrow:focus-visible .sc-fill::before{animation-play-state:running}
-${q} .dl:active .sc-h,${q} .dl:focus-visible .sc-h{transform:scale(1);opacity:1}
+/* keyboard focus */
+${q} .dl:focus-visible .sc-fill::before,${q} .arrow:focus-visible .sc-fill::before{animation-play-state:running}
+${q} .dl:focus-visible .sc-h{transform:scale(1);opacity:1}
 ${q} .dl:focus-visible,${q} .arrow:focus-visible{outline:none}
-@media (hover:hover){
-${q} .dl:hover .sc-face,${q} .arrow:hover .sc-face{--sc-top:${S.buttonHoverTop};--sc-bottom:${S.buttonHoverBottom};--sc-line:#fff;--sc-corner:#fff;--sc-hatch:rgba(255,255,255,.32)}
-${q} .dl:hover .sc-fill::before,${q} .arrow:hover .sc-fill::before{animation-play-state:running}
-${q} .dl:hover .sc-h{transform:scale(1);opacity:1}
+/* HOVER EFFECTS: mouse only. True only when the main input is a mouse or trackpad,
+   and switched off while touch is in use (the "bp-touch" class). */
+@media (hover:hover) and (pointer:fine){
+${mh} .dl:hover .sc-face,${mh} .arrow:hover .sc-face{--sc-top:${S.buttonHoverTop};--sc-bottom:${S.buttonHoverBottom};--sc-line:#fff;--sc-corner:#fff;--sc-hatch:rgba(255,255,255,.32)}
+${mh} .dl:hover .sc-fill::before,${mh} .arrow:hover .sc-fill::before{animation-play-state:running}
+${mh} .dl:hover .sc-h{transform:scale(1);opacity:1}
+${mh} .thumb:not(.on):hover{opacity:.85}
 }
 @media (prefers-reduced-motion:reduce){
 ${q} .dl,${q} .arrow,${q} .sc-face,${q} .sc-h,${q} .sc-fill::before{transition:none;animation:none}
@@ -280,6 +304,7 @@ function layout() {
 function syncKnob() {
   const overflow = strip.scrollWidth > strip.clientWidth + 1;
   track.style.display = overflow ? "block" : "none";
+  root.classList.toggle("has-track", overflow);
   if (!overflow) return;
   const tw = track.clientWidth;
   const kw = Math.max(30, tw * strip.clientWidth / strip.scrollWidth);
